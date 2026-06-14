@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sweepstakes Tracker</title>
+<style>
+:root {
+  --bg: #0d1117; --panel: #161b22; --panel-2: #1c2330; --border: #2a3441;
+  --text: #e6edf3; --muted: #8b97a7; --accent: #f5a623; --accent-2: #4cc2ff;
+  --green: #3fb950; --red: #f85149; --radius: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; padding: 24px; max-width: 1100px; margin: 0 auto; }
+header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.3px; }
+h1 span { color: var(--accent); }
+.stats { display: flex; gap: 12px; flex-wrap: wrap; }
+.stat { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 16px; min-width: 90px; }
+.stat .num { font-size: 22px; font-weight: 700; color: var(--accent); }
+.stat .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.tabs { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
+.tab { background: none; border: none; color: var(--muted); padding: 10px 16px; font-size: 14px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; }
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.view { display: none; }
+.view.active { display: block; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.card-main { flex: 1; min-width: 240px; }
+.card-name { font-size: 16px; font-weight: 700; margin-bottom: 2px; }
+.card-prize { color: var(--accent-2); font-size: 14px; margin-bottom: 6px; }
+.card-meta { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.card-meta b { color: var(--text); font-weight: 600; }
+.badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.4px; }
+.badge.daily { background: rgba(76,194,255,0.15); color: var(--accent-2); }
+.badge.weekly { background: rgba(63,185,80,0.15); color: var(--green); }
+.badge.onetime { background: rgba(245,166,35,0.15); color: var(--accent); }
+.badge.done { background: rgba(63,185,80,0.15); color: var(--green); }
+.badge.due { background: rgba(248,81,73,0.15); color: var(--red); }
+.card-actions { display: flex; gap: 8px; align-items: center; }
+button.btn { border: none; border-radius: 8px; padding: 9px 16px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s; font-family: inherit; }
+.btn-enter { background: var(--accent); color: #1a1a1a; }
+.btn-enter:hover { background: #ffb838; }
+.btn-enter.done { background: var(--panel-2); color: var(--green); border: 1px solid var(--border); }
+.btn-del { background: transparent; color: var(--muted); border: 1px solid var(--border); padding: 9px 12px; }
+.btn-del:hover { color: var(--red); border-color: var(--red); }
+.btn-primary { background: var(--accent); color: #1a1a1a; }
+.btn-primary:hover { background: #ffb838; }
+.deadline-soon { color: var(--red) !important; }
+form { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; max-width: 520px; }
+.field { margin-bottom: 14px; }
+label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+input, select { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; color: var(--text); font-size: 14px; font-family: inherit; }
+input:focus, select:focus { outline: none; border-color: var(--accent); }
+.history-row { display: flex; justify-content: space-between; padding: 12px 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; font-size: 14px; }
+.history-row .date { color: var(--muted); font-size: 13px; }
+.empty { text-align: center; color: var(--muted); padding: 40px; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sweepstakes <span>Tracker</span></h1>
+  <div class="stats">
+    <div class="stat"><div class="num" id="stat-total">0</div><div class="lbl">Active</div></div>
+    <div class="stat"><div class="num" id="stat-due">0</div><div class="lbl">Due Today</div></div>
+    <div class="stat"><div class="num" id="stat-entries">0</div><div class="lbl">Total Entries</div></div>
+  </div>
+</header>
+<div class="tabs">
+  <button class="tab active" data-view="due">Due Today</button>
+  <button class="tab" data-view="all">All Sweepstakes</button>
+  <button class="tab" data-view="history">Entry History</button>
+  <button class="tab" data-view="add">+ Add New</button>
+</div>
+<div class="view active" id="view-due"></div>
+<div class="view" id="view-all"></div>
+<div class="view" id="view-history"></div>
+<div class="view" id="view-add">
+  <form id="add-form">
+    <div class="field"><label>Name</label><input type="text" id="f-name" required placeholder="Sweepstakes name"></div>
+    <div class="field"><label>Prize</label><input type="text" id="f-prize" placeholder="What you could win"></div>
+    <div class="field"><label>Entry URL</label><input type="url" id="f-url" required placeholder="https://..."></div>
+    <div class="field"><label>Deadline</label><input type="date" id="f-deadline"></div>
+    <div class="field"><label>Frequency</label>
+      <select id="f-freq">
+        <option value="daily">Daily</option>
+        <option value="weekly">Weekly</option>
+        <option value="onetime">One-time</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Add Sweepstakes</button>
+  </form>
+</div>
+<script>
+const KEY = 'sweepstakes_data_v1';
+function uid() { return Math.random().toString(36).slice(2, 10); }
+function addDays(n) { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+const SAMPLES = [
+  { id: uid(), name: "Mega Cash Giveaway", prize: "$10,000 Cash", url: "https://example.com/mega-cash", deadline: addDays(20), freq: "daily" },
+  { id: uid(), name: "Dream Vacation Sweepstakes", prize: "7-Day Hawaii Trip", url: "https://example.com/vacation", deadline: addDays(5), freq: "weekly" },
+  { id: uid(), name: "New Truck Giveaway", prize: "2026 Pickup Truck", url: "https://example.com/truck", deadline: addDays(45), freq: "onetime" },
+  { id: uid(), name: "Gaming Setup Bundle", prize: "PC + Monitor + Chair", url: "https://example.com/gaming", deadline: addDays(2), freq: "daily" },
+];
+let state = load();
+function load() {
+  const raw = localStorage.getItem(KEY);
+  if (raw) { try { return JSON.parse(raw); } catch(e){} }
+  const init = { sweeps: SAMPLES, entries: [] };
+  save(init); return init;
+}
+function save(s) { localStorage.setItem(KEY, JSON.stringify(s || state)); }
+function todayStr() { return new Date().toISOString().slice(0, 10); }
+function weekKey(ds) {
+  const d = new Date(ds + "T00:00:00"), oj = new Date(d.getFullYear(), 0, 1);
+  return d.getFullYear() + "-W" + Math.ceil((((d - oj) / 86400000) + oj.getDay() + 1) / 7);
+}
+function isDue(sw) {
+  const ents = state.entries.filter(e => e.sweepId === sw.id);
+  if (sw.freq === "onetime") return ents.length === 0;
+  if (sw.freq === "daily") return !ents.some(e => e.date.slice(0,10) === todayStr());
+  if (sw.freq === "weekly") return !ents.some(e => weekKey(e.date.slice(0,10)) === weekKey(todayStr()));
+  return true;
+}
+function enter(swId) {
+  const sw = state.sweeps.find(s => s.id === swId); if (!sw) return;
+  window.open(sw.url, "_blank");
+  state.entries.push({ id: uid(), sweepId: swId, name: sw.name, date: new Date().toISOString() });
+  save(); render();
+}
+function del(swId) {
+  if (!confirm("Remove this sweepstakes?")) return;
+  state.sweeps = state.sweeps.filter(s => s.id !== swId); save(); render();
+}
+function freqLabel(f) { return f === "onetime" ? "One-time" : f.charAt(0).toUpperCase() + f.slice(1); }
+function badgeClass(f) { return f === "onetime" ? "onetime" : f; }
+function deadlineInfo(d) {
+  if (!d) return { txt: "No deadline", soon: false };
+  const days = Math.ceil((new Date(d + "T00:00:00") - new Date(todayStr() + "T00:00:00")) / 86400000);
+  if (days < 0) return { txt: "Expired", soon: true };
+  if (days === 0) return { txt: "Today", soon: true };
+  if (days === 1) return { txt: "Tomorrow", soon: true };
+  return { txt: days + " days", soon: days <= 3 };
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function cardHTML(sw, due) {
+  const dl = deadlineInfo(sw.deadline), entered = !due;
+  return '<div class="card"><div class="card-main"><div class="card-name">' + esc(sw.name) + '</div>' +
+    (sw.prize ? '<div class="card-prize">' + esc(sw.prize) + '</div>' : '') +
+    '<div class="card-meta"><span class="badge ' + badgeClass(sw.freq) + '">' + freqLabel(sw.freq) + '</span>' +
+    '<span>Deadline: <b class="' + (dl.soon ? 'deadline-soon' : '') + '">' + dl.txt + '</b></span>' +
+    (entered ? '<span class="badge done">Entered</span>' : '<span class="badge due">Due</span>') +
+    '</div></div><div class="card-actions">' +
+    '<button class="btn btn-enter ' + (entered ? 'done' : '') + '" onclick="enter('' + sw.id + '')">' + (entered ? '&#10003; Enter Again' : 'Enter Now') + '</button>' +
+    '<button class="btn btn-del" onclick="del('' + sw.id + '')">Delete</button></div></div>';
+}
+function render() {
+  const due = state.sweeps.filter(isDue);
+  document.getElementById("stat-total").textContent = state.sweeps.length;
+  document.getElementById("stat-due").textContent = due.length;
+  document.getElementById("stat-entries").textContent = state.entries.length;
+  document.getElementById("view-due").innerHTML = due.length ? due.map(s => cardHTML(s, true)).join("") : '<div class="empty">All caught up!</div>';
+  document.getElementById("view-all").innerHTML = state.sweeps.length ? state.sweeps.map(s => cardHTML(s, isDue(s))).join("") : '<div class="empty">No sweepstakes yet.</div>';
+  const hist = [...state.entries].reverse();
+  document.getElementById("view-history").innerHTML = hist.length ? hist.map(e => '<div class="history-row"><span>' + esc(e.name) + '</span><span class="date">' + new Date(e.date).toLocaleString() + '</span></div>').join("") : '<div class="empty">No entries yet.</div>';
+}
+document.querySelectorAll(".tab").forEach(t => {
+  t.addEventListener("click", () => {
+    document.querySelectorAll(".tab,.view").forEach(x => x.classList.remove("active"));
+    t.classList.add("active");
+    document.getElementById("view-" + t.dataset.view).classList.add("active");
+  });
+});
+document.getElementById("add-form").addEventListener("submit", e => {
+  e.preventDefault();
+  state.sweeps.push({ id: uid(), name: document.getElementById("f-name").value.trim(), prize: document.getElementById("f-prize").value.trim(), url: document.getElementById("f-url").value.trim(), deadline: document.getElementById("f-deadline").value, freq: document.getElementById("f-freq").value });
+  save(); e.target.reset(); document.querySelector('.tab[data-view="all"]').click(); render();
+});
+render();
+</script>
+</body>
+</html>
